@@ -1,0 +1,7 @@
+{
+  "name": "eoq-task-relay",
+  "displayName": "Task Decomposition and Stage Handoff",
+  "version": "1.0.0",
+  "description": "Optional task cards, bounded briefs and self-contained stage handoffs.",
+  "suggestedPrompts": ["拆解任务并保存 PLAN.md 与 T01 卡片", "写一份不超过 6000 字符的阶段交接单"]
+}

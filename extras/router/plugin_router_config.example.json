@@ -1,0 +1,23 @@
+{
+  "resident_mcps": ["codex"],
+  "rules": [
+    {
+      "stack": "python",
+      "markers": ["pyproject.toml", "requirements.txt"],
+      "plugins": ["engineering-outline"],
+      "mcps": ["documentation"]
+    },
+    {
+      "stack": "javascript",
+      "markers": ["package.json", "tsconfig.json"],
+      "plugins": ["engineering-outline"],
+      "mcps": ["browser-debugger", "documentation"]
+    },
+    {
+      "stack": "planned-tasks",
+      "markers": [".agents/tasks"],
+      "plugins": ["eoq-task-relay"],
+      "mcps": []
+    }
+  ]
+}

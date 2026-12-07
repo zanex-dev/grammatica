@@ -1,0 +1,17 @@
+{
+  "enabled": false,
+  "emergency_stop": false,
+  "cold_ttl_sec": 250,
+  "cold_block_tokens": 30000,
+  "cold_auto_rescue_draft": true,
+  "hot_nudge_tokens": 95000,
+  "cliff_warn_tokens": 175000,
+  "cliff_tool_lock_tokens": 180000,
+  "compact_reset_drop_tokens": 40000,
+  "exempt_workspace_names": [],
+  "exempt_input_prefixes": ["[KV-KeepAlive"],
+  "bypass_tokens": ["!go", "/compact"],
+  "handoff_dir_rel": ".agents/checkpoints",
+  "handoff_max_chars": 2400,
+  "unattended_strict_deny": false
+}

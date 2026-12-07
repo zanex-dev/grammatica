@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "codex": {
+      "command": "node",
+      "args": ["<path-to-plugin>/bin/cli.js"],
+      "env": {
+        "CODEX_MCP_SANDBOX_MODE": "workspace-write"
+      }
+    }
+  }
+}

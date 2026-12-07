@@ -1,0 +1,64 @@
+# Antigravity Workflow Playbook
+
+一套**无强绑定、可按需拆装**的 Antigravity × Codex 工程协作工作流方法论与脱敏参考配件。
+
+本仓库不是“一键接管全机配置的全家桶”。所有文档均以设计原理、取舍边界和官方公开扩展协议为核心；所有插件与 Hook 参考件均保持**独立、可逆、默认 `opt-in`、严格 `fail-open`**，供开发者与你自己的 AI 读懂机制后，按需挑拣并适配到各自的工作环境。
+
+---
+
+## 设计哲学
+
+1. **只挑痛点，不卖耦合**：每个插件和参考脚本都可以单独拷贝使用，不依赖任何隐藏守护进程或私有扩展。
+2. **协议全部基于公开能力**：Hook 机制严格遵循 Antigravity 官方 `PreInvocation` / `PreToolUse` / `PostToolUse` / `SessionStart` / `Stop` 契约；跨窗编排仅引用官方 `ConversationService`（`$ANTIGRAVITY_LS_ADDRESS` / `$ANTIGRAVITY_CSRF_TOKEN`）。
+3. **默认无副作用**：参考 Hook 默认关闭（需显式环境变量或配置开启），解析或 IO 异常一律 `fail-open`；按需插件路由器仅做只读诊断与建议，绝不静默改写全局配置。
+4. **先定边界，再放手执行**：把主会话上下文留给决策、品味与最终复审，把重度检索、多文件改造和大体量日志消化外包给隔离执行者。
+
+---
+
+## 按需选装地图
+
+### 一、方法论文档（[`docs/`](./docs/)）
+
+| 文档 | 解决什么问题 | 核心内容 |
+| --- | --- | --- |
+| [`01-dual-agent-routing.md`](./docs/01-dual-agent-routing.md) | 主模型与代码执行模型怎么分工、怎么避免互相死循环复审 | A/B/C 三档路由、Codex 能力与盲区画像、单次重击原则、`0 P0 / 0 P1` 停机线、主窗亲自封底 |
+| [`02-context-gc-and-outline.md`](./docs/02-context-gc-and-outline.md) | 长会话为什么越聊越蠢、越读越贵，如何把上下文压到最小 | 先提纲后切片（`code_outline.py`）、只读子代理 Context GC（≤1.5K 摘要）、按仓下钻 `AGENTS.md` |
+| [`03-eoq-and-handoff.md`](./docs/03-eoq-and-handoff.md) | 上下文膨胀到悬崖边如何优雅止损与跨窗无损接力 | EOQ 水位经济模型、官方 Hook 零开销提醒与冷窗急救、模式 A/B 拆卡与单代自包含交接单 |
+| [`04-mcp-lean-and-guards.md`](./docs/04-mcp-lean-and-guards.md) | MCP 越装越慢、高危命令误执行、Windows 隐藏桌面无法弹窗怎么办 | 常驻极简 MCP vs 按需重载、`fail-open` 命令护栏、只读路由器、`agyrun://` 安全桌面穿透 |
+| [`05-recall-and-kv-keepalive.md`](./docs/05-recall-and-kv-keepalive.md) | 跨窗口如何不用向量库找回历史结论，短暂停顿如何保住 Prompt KV 缓存 | 靶词行号定位 + ≤40 行切片（`session-recall`）、`schedule` 冷却前限次续温（`kv-keepalive`） |
+
+### 二、即装即用插件与工具（[`plugins/`](./plugins/) · 通用零私依赖）
+
+| 目录 | 说明 |
+| --- | --- |
+| [`plugins/engineering-outline/`](./plugins/engineering-outline/) | 零依赖多语言 AST/词法代码提纲工具 `code_outline.py`、微内核架构技能、命令行信息源技能与通用工程 `AGENTS.md` 模板 |
+| [`plugins/codex-mcp-bridge/`](./plugins/codex-mcp-bridge/) | 零依赖 Node.js stdio MCP 桥接器（支持非阻塞 `async` + `status_codex(wait=true)` 零轮询等待、跨实例取消、无头权限解耦）与强制只读 Git 指纹审计器 `readonly_audit.py` |
+| [`plugins/workspace-finder/`](./plugins/workspace-finder/) | Antigravity 右侧辅助面板（Aux Pane）文件预览、资源管理器定位与原文件剪贴板复制插件 |
+
+### 三、脱敏参考配件（[`extras/`](./extras/) · 默认 `opt-in` + `fail-open`）
+
+| 目录 | 说明 |
+| --- | --- |
+| [`extras/hooks/`](./extras/hooks/) | `eoq_context_guard.py`（上下文水位与冷窗护栏）、`pre_tool_use_guard.py`（高危命令守卫）、`hooks.example.json` 与配置模板 |
+| [`extras/router/`](./extras/router/) | `workspace_plugin_router_readonly.py`（无副作用只读插件/MCP 诊断建议器）与精简 `mcp_config` 模板 |
+| [`extras/codex-brief-runner/`](./extras/codex-brief-runner/) | 基于 `BRIEF.md` 物理围栏（路径白名单、SHA-256 锁文件、行数限制、AST 禁吞错、`--resume` 硬上限）的无头调度器与观察脚本 |
+| [`extras/eoq-relay-skills/`](./extras/eoq-relay-skills/) | 模式 A/B 拆卡（`task-decomposer`）与单代自包含交接单（`stage-handoff`）技能插件模板 |
+| [`extras/session-recall/`](./extras/session-recall/) | 零依赖跨会话历史靶词检索与切片技能 |
+| [`extras/kv-keepalive/`](./extras/kv-keepalive/) | 基于原生 `schedule` 工具的短时 KV 缓存保活技能模板 |
+| [`extras/agyrun-windows/`](./extras/agyrun-windows/) | Windows `HKCU` 自定义协议 `agyrun://` 无窗安全穿透核心（正则白名单 + `?silent` 静默落盘回读） |
+
+---
+
+## 快速自检
+
+本仓库自带纯标准库测试与洁净室校验，克隆后即可直接验证：
+
+```bash
+python -B -m unittest discover -s tests -v
+node --check plugins/codex-mcp-bridge/bin/cli.js
+node --check plugins/codex-mcp-bridge/src/index.js
+node --check plugins/codex-mcp-bridge/src/server.js
+node --check plugins/codex-mcp-bridge/src/codex-runner.js
+```
+
+> **选装原则**：切勿一股脑把 `extras/` 全部挂进全局配置。建议先读 [`docs/01`](./docs/01-dual-agent-routing.md) 和 [`docs/02`](./docs/02-context-gc-and-outline.md)，按你的真实瓶颈挑 1~2 个组件接入，跑顺后再按需叠加。

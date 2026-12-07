@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="wf-token" content="__WF_ACTION_TOKEN__">
+  <title>工作区快开定位</title>
+  <script src="/preload.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="tabs-row">
+      <div class="mode-tabs" id="mode-tabs">
+        <button type="button" class="mode-tab active" data-mode="recent">🔥 最近产出</button>
+        <button type="button" class="mode-tab" data-mode="primary">📁 Project</button>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="btn-view" title="切换网格 / 列表视图">▦ 网格</button>
+        <button type="button" class="icon-btn" id="btn-sort" title="切换排序方式">🕒 最新</button>
+        <button type="button" class="icon-btn" id="btn-refresh" title="刷新列表">↻</button>
+      </div>
+    </div>
+
+    <div class="search-row">
+      <input type="search" id="search-input" class="search-input" placeholder="🔍 搜文件名 / 目录名（右键或点按钮一键定位、复制原图）…" autocomplete="off">
+    </div>
+
+    <div class="crumb-bar hidden" id="crumb-bar">
+      <button type="button" class="crumb-up" id="btn-up" title="返回上一级">⬅ 上级</button>
+      <div class="crumbs" id="crumbs"></div>
+      <div class="crumb-actions">
+        <button type="button" class="act-chip" id="btn-pin-cur" title="将当前目录固定到 Windows 资源管理器左侧「快速访问」">📌 钉到快速访问</button>
+        <button type="button" class="act-chip primary" id="btn-open-cur" title="在 Windows 资源管理器中打开当前文件夹">📂 打开此文件夹</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="content" id="content">
+    <div class="empty-state">正在加载工作区文件…</div>
+  </main>
+
+  <div id="ctx-menu" class="ctx-menu hidden" role="menu"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

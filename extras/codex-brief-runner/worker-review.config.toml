@@ -1,0 +1,8 @@
+# Replace this placeholder with a model available to your account.
+model = "<review-model>"
+sandbox_mode = "read-only"
+approval_policy = "never"
+model_reasoning_effort = "high"
+
+[windows]
+sandbox = "unelevated"

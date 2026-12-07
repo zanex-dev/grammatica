@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "工作区快开",
+  "description": "在右侧边栏浏览工作区文件与图片缩略图，一键弹出资源管理器定位目录、一键复制文件到剪贴板或直接打开。",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "工作区快开",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "快开定位"
+      }
+    ]
+  }
+}

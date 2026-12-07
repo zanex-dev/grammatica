@@ -1,0 +1,15 @@
+{
+  "_comment": "Disabled by default. Explicitly set AGY_EOQ_GUARD_ENABLED=1 / AGY_CMD_GUARD_ENABLED=1 in the host environment, or point each AGY_*_GUARD_CONFIG to a JSON object with enabled:true. Replace relative paths with paths valid from the host working directory.",
+  "hooks": {
+    "PreInvocation": [
+      {"type": "command", "command": "python3 extras/hooks/eoq_context_guard.py --event PreInvocation"}
+    ],
+    "PreToolUse": [
+      {"type": "command", "command": "python3 extras/hooks/eoq_context_guard.py --event PreToolUse"},
+      {"type": "command", "command": "python3 extras/hooks/pre_tool_use_guard.py"}
+    ],
+    "PostToolUse": [
+      {"type": "command", "command": "python3 extras/hooks/eoq_context_guard.py --event PostToolUse"}
+    ]
+  }
+}
