@@ -41,6 +41,7 @@
 | --- | --- |
 | [`extras/hooks/`](./extras/hooks/) | `eoq_context_guard.py`（上下文水位与冷窗护栏）、`pre_tool_use_guard.py`（高危命令守卫）、`hooks.example.json` 与配置模板 |
 | [`extras/router/`](./extras/router/) | `workspace_plugin_router_readonly.py`（无副作用只读插件/MCP 诊断建议器）与精简 `mcp_config` 模板 |
+| [`extras/codex-collab-prompts/`](./extras/codex-collab-prompts/) | **AGY × Codex 协作脱敏套件**：可直接粘贴的全局规则模板（`GEMINI.codex-collab.example.md`）、MCP 协同说明、4 套实战派单/红队模板与桌面/无头 `config.toml` 解耦示范 |
 | [`extras/codex-brief-runner/`](./extras/codex-brief-runner/) | 基于 `BRIEF.md` 物理围栏（路径白名单、SHA-256 锁文件、行数限制、AST 禁吞错、`--resume` 硬上限）的无头调度器与观察脚本 |
 | [`extras/eoq-relay-skills/`](./extras/eoq-relay-skills/) | 模式 A/B 拆卡（`task-decomposer`）与单代自包含交接单（`stage-handoff`）技能插件模板 |
 | [`extras/session-recall/`](./extras/session-recall/) | 零依赖跨会话历史靶词检索与切片技能 |

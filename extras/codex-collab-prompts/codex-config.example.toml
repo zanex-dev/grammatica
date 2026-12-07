@@ -1,0 +1,27 @@
+# 示例：桌面端保守安全默认 × 无头 MCP 桥权限解耦
+# 切勿直接覆盖原有 ~/.codex/config.toml，请按需合并所需字段。
+
+# 1) 顶层默认模型与推理档位（MCP 桥与桌面 CLI 共同继承，支持单次调用覆盖）
+model = "gpt-5.4"
+model_reasoning_effort = "high"
+
+# 2) 桌面端保守默认值：限制在工作区写入，遇外部操作需人工确认
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+# 3) 可选：与无头 MCP 桥解耦说明
+# 在 Antigravity 的 mcp_config.json 中配置 codex-mcp-bridge 时，可通过 env 独立覆盖无头权限，
+# 从而在不放宽桌面默认防护的前提下，让无头受控桥按场景运行：
+#
+#   "env": {
+#     "CODEX_MCP_SANDBOX_MODE": "workspace-write",
+#     "CODEX_BRIDGE_RUNTIME_DIR": "<shared-runtime-dir>"
+#   }
+#
+# 仅当你明确需要无头桥执行跨目录只读诊断、本机服务排障或受权运维时，
+# 再按需调整 CODEX_MCP_SANDBOX_MODE，并在提示词中锁定精确写边界。
+
+# 4) 按需启用的个人 MCP（无头桥默认继承；纯代码改造时可单次传 enable_user_mcps: false 关闭提速）
+# [mcp_servers.example_tool]
+# command = "node"
+# args = ["<path-to-mcp>/cli.js"]

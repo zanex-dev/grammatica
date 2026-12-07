@@ -18,13 +18,12 @@ import {
   resolveInputPathList,
 } from './codex-runner.js';
 
-export const CODEX_MCP_INSTRUCTIONS = `Use Codex only within the caller's authorized scope.
-Model and effort inherit config.toml unless overridden per call.
-Headless sandbox mode can be set with CODEX_MCP_SANDBOX_MODE independently of desktop settings.
-Use async: true for long tasks; status_codex with wait: true waits without blocking the server.
-Use cancel_codex to stop a background job; cancelling a wait does not cancel the job.
-Review diffs and actual verification results before accepting changes.
-Read-only tools express task intent; use scripts/readonly_audit.py for sandboxed content-verified audits.`;
+export const CODEX_MCP_INSTRUCTIONS = `# Codex MCP 实操协同说明
+
+1. 权限解耦与范围边界：模型、推理档位与已启用的 [mcp_servers] 默认继承 config.toml；无头子进程的 sandbox_mode（读 CODEX_MCP_SANDBOX_MODE）、approval_policy="never" 与 service_tier="default" 由桥接层独立注入，与桌面保守默认值解耦。写操作必须严格限定在调用方授权的路径内；若使用浏览器 MCP，须约束单标签页用完即关、禁止派生并发多标签页。
+2. 传参、降档与轻装：已对齐的目标直接传 prompt；超长或复用规格走 prompt_file。攻坚沿用默认高档推理，小修补/收尾主动降 effort（如 medium/high）并按需传 enable_user_mcps: false 提速。紧密增量跟进才用 resumable_session_id 续接（最多 1 次）；独立阶段或老会话已变重时开干净新会话传精炼结论。
+3. 主窗口异步与启发式抽检：交互式主窗跑耗时任务传 async: true 获取 job_id，再调 status_codex({ "job_id": "...", "wait": true, "wait_timeout_seconds": ... }) 在桥内零消耗等待（严禁挂 schedule 定时轮询；打断等待不杀后台进程）。长程任务建议按 240 -> 840 -> 1440 秒递增抽检，看实质落盘进展而非表面心跳；发现跑偏、原地死磕或核心已成却越界加戏时，立即调 cancel_codex 强杀进程树止损。
+4. 隔离与实证验收：脏仓库或并发改造可启用 worktree: true 并在 worktree_path 核验。只读工具表达任务意图；需机械级强只读与 Git 指纹校验时改用 scripts/readonly_audit.py。验收须基于真实 Diff 与测试退出码。`;
 
 const EFFORT_SCHEMA = {
   type: 'string',
