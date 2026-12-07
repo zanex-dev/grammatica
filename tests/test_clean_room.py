@@ -12,6 +12,8 @@ FORBIDDEN = [
     'kiss' + '-shot', 'jizai' + 'hou', r'C:' + r'\\Users\\',
     'gpt-6.' + '1-sol', 'gpt-6-' + 'astra', 'agyrun://' + 'eoq',
     'workflow' + '_vault', r'hub_' + r'[^\s/\\]*\.json',
+    'gemini-4-hy' + 'drogen', 'hy' + 'drogen', 'router-' + 'tier', 'p3_' + '5h', 'p3_' + 'weekly',
+    'SetCloud' + 'CodeURL', 'cloudcode-' + 'pa', r'state' + r'\.vscdb',
 ]
 
 

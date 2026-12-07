@@ -14,6 +14,18 @@ EOQ 仅对 Hook 提供的 `transcriptPath` 尾部最多 512 KiB 进行共享读�
 发送 `!unlock` / `!lock` 可解锁或恢复本窗；`!go` 单次绕过冷窗，压缩后的明显水位下降重置提醒。
 默认状态按会话隔离在工作区 `.runtime/eoq/`；`AGY_EOQ_GUARD_STATE` 可指向测试或自定状态文件。
 
+读码预算是独立的可选软提醒：在已启用 EOQ 的配置中再设 `"read_budget_enabled": true`，默认关闭。
+`PreToolUse` 仅统计 `read_file` / `view_file`，识别 `start_line` / `end_line` 或 `StartLine` / `EndLine` 的正整数闭区间。
+无完整范围、单次超过 `read_budget_max_single_lines`（默认 300 行），或累计达到 `read_budget_max_calls`（默认 12 次）时，
+仅输出一次 `additionalContext`，建议先用 `code_outline.py` 定位再切片；按现有会话状态保存，压缩重置时重新计数。
+不解析 shell 内的读文件命令，也不读取源码核算真实行数；无范围调用即视作可能的大读。
+该提醒不新增阻断或确认，既有高水位策略仍独立生效；配置、参数或状态异常仍 fail-open。
+当前[官方输出表](https://antigravity.google/docs/hooks/)未列出 `additionalContext`；宿主可能忽略该字段，启用前须核验显示效果。
+阅读策略见 [02 · Context GC](../../docs/02-context-gc-and-outline.md)。
+
+模板中的 `Stop` 项对应独立选装的 [任务挂哨参考件](../stop-task-watcher/README.md)，默认关闭。
+需另设 `AGY_STOP_WATCHER_CONFIG`；只读白名单文本，向指定本地 outbox 落库，不改变会话停止行为。
+
 命令守卫检查强推、硬重置、强制清理、数据库销毁和根目录/磁盘危险指令，默认返回 `force_ask`。
 仅当用户显式设置 `"unattended_strict_deny": true` 才启用无人值守拒绝：Windows 弹窗最多等待 6 秒，确认后转交宿主确认，拒绝或超时返回 `deny`；其他系统直接返回 `deny`。
 该选项默认关闭；弹窗接口等任何异常仍严格 fail-open。

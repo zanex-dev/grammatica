@@ -11,6 +11,8 @@ DEFAULT_CONFIG = {
     'cold_auto_rescue_draft': True, 'hot_nudge_tokens': 95000,
     'cliff_warn_tokens': 175000, 'cliff_tool_lock_tokens': 180000,
     'compact_reset_drop_tokens': 40000,
+    'read_budget_enabled': False, 'read_budget_max_single_lines': 300,
+    'read_budget_max_calls': 12,
     'exempt_workspace_names': [], 'exempt_input_prefixes': ['[KV-KeepAlive'],
     'bypass_tokens': ['!go', '/compact'],
     'handoff_dir_rel': '.agents/checkpoints', 'handoff_max_chars': 2400,
@@ -71,9 +73,9 @@ def dispatch(payload, cfg, state_path, *, now=None):
     records = [json.loads(line) for line in raw.splitlines() if line.strip()]
     planners = [r for r in records if r.get('type') == 'PLANNER_RESPONSE' and
                 (r.get('input_tokens') or r.get('cache_read_tokens') or r.get('cached_tokens') or r.get('cache_read_input_tokens'))]
-    if not planners:
+    if not planners and not (event == 'PreToolUse' and cfg.get('read_budget_enabled') is True):
         return allow
-    last = planners[-1]
+    last = planners[-1] if planners else {'created_at': datetime.fromtimestamp(now, UTC).isoformat()}
     tokens = int(last.get('input_tokens') or 0) + int(last.get('cache_read_tokens') or last.get('cached_tokens') or last.get('cache_read_input_tokens') or 0)
     epoch = datetime.fromisoformat(last['created_at'].replace('Z', '+00:00')).timestamp()
     key = str(payload.get('conversationId') or hashlib.sha256(str(transcript_path).encode()).hexdigest()[:16])
@@ -144,6 +146,18 @@ def dispatch(payload, cfg, state_path, *, now=None):
             result = {'injectSteps': [system_step(f'Context {band} reminder: {tokens} tokens. Finish the current stage and save a concise handoff.')]}
         else:
             result = {}
+    if event == 'PreToolUse' and cfg.get('read_budget_enabled') is True and tool.get('name') in {'read_file', 'view_file'}:
+        args = tool.get('args', {})
+        if not isinstance(args, dict):
+            raise ValueError('read arguments must be an object')
+        start = args.get('StartLine', args.get('start_line'))
+        end = args.get('EndLine', args.get('end_line'))
+        bounded = type(start) is int and type(end) is int and 1 <= start <= end
+        state['read_calls'] = state.get('read_calls', 0) + 1
+        if not state.get('read_warned') and (not bounded or end - start + 1 > cfg['read_budget_max_single_lines']
+                                            or state['read_calls'] >= cfg['read_budget_max_calls']):
+            state['read_warned'] = True
+            result['additionalContext'] = 'Read budget reminder: use code_outline.py to locate symbols, then read a focused line range.'
     state_path.parent.mkdir(parents=True, exist_ok=True)
     # One state file per conversation avoids collisions between independent windows.
     temporary = state_path.with_suffix(f'.{os.getpid()}.tmp')

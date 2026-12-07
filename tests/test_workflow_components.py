@@ -1,4 +1,5 @@
 import importlib.util
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ EOQ = 'extras/hooks/eoq_context_guard.py'
 CMD = 'extras/hooks/pre_tool_use_guard.py'
 DISPATCH = 'extras/codex-brief-runner/dispatch_codex.py'
 AUDIT = 'plugins/codex-mcp-bridge/scripts/readonly_audit.py'
+WATCHER = 'extras/stop-task-watcher/stop_task_watcher.py'
 
 
 def module(relative):
@@ -133,6 +135,159 @@ class WorkflowTests(unittest.TestCase):
                 output = run(EOQ, payload=payload, env={'AGY_EOQ_GUARD_ENABLED': '1',
                              'AGY_EOQ_GUARD_CONFIG': str(config), 'AGY_EOQ_GUARD_STATE': str(state)})
                 assert json.loads(output) == {}
+
+    def test_read_budget_opt_in_ranges_frequency_and_once(self):
+        mod = module(EOQ)
+        log, state = self.tmp_path / 'transcript.jsonl', self.tmp_path / 'budget.json'
+        transcript(log, 1000, 990)
+        payload = {'conversationId': 'budget', 'cwd': str(self.tmp_path),
+                   'transcriptPath': str(log), 'hookEventName': 'PreToolUse',
+                   'toolCall': {'name': 'read_file', 'args': {}}}
+        cfg = dict(mod.DEFAULT_CONFIG, enabled=True)
+        assert mod.dispatch(payload, cfg, state, now=1000) == {'decision': 'allow'}
+        cfg.update(read_budget_enabled=True, read_budget_max_calls=3)
+        first = mod.dispatch(payload, cfg, state, now=1000)
+        assert first['decision'] == 'allow' and 'code_outline.py' in first['additionalContext']
+        assert mod.dispatch(payload, cfg, state, now=1000) == {'decision': 'allow'}
+        state.unlink()
+        for name, args in [('read_file', {'start_line': 1, 'end_line': 300}),
+                           ('view_file', {'StartLine': 20, 'EndLine': 30})]:
+            payload['toolCall'] = {'name': name, 'args': args}
+            assert mod.dispatch(payload, cfg, state, now=1000) == {'decision': 'allow'}
+        payload['toolCall'] = {'name': 'search_web', 'args': {}}
+        assert mod.dispatch(payload, cfg, state, now=1000) == {'decision': 'allow'}
+        payload['toolCall'] = {'name': 'read_file', 'args': {'start_line': 5, 'end_line': 10}}
+        assert mod.dispatch(dict(payload, hookEventName='PostToolUse'), cfg, state, now=1000) == {}
+        assert 'additionalContext' in mod.dispatch(payload, cfg, state, now=1000)
+        for args in [{'StartLine': 1, 'EndLine': 301}, {'start_line': 4},
+                     {'start_line': True, 'end_line': 20}, {'start_line': 10, 'end_line': 1}]:
+            state.unlink()
+            payload['toolCall']['args'] = args
+            assert 'additionalContext' in mod.dispatch(payload, cfg, state, now=1000)
+        transcript(log, 181000, 990)
+        result = mod.dispatch(payload, cfg, state, now=1000)
+        assert result['decision'] == 'force_ask'  # Existing context policy still applies.
+
+    def test_read_budget_empty_transcript_and_fail_open(self):
+        log = self.tmp_path / 'transcript.jsonl'
+        log.write_text('', encoding='utf-8')
+        config = self.tmp_path / 'budget.json'
+        config.write_text('{"enabled":true,"read_budget_enabled":true}', encoding='utf-8')
+        env = {'AGY_EOQ_GUARD_ENABLED': '', 'AGY_EOQ_GUARD_CONFIG': str(config),
+               'AGY_EOQ_GUARD_STATE': str(self.tmp_path / 'state.json')}
+        payload = {'cwd': str(self.tmp_path), 'transcriptPath': str(log),
+                   'hookEventName': 'PreToolUse', 'toolCall': {'name': 'read_file', 'args': {}}}
+        assert 'additionalContext' in json.loads(run(EOQ, payload=json.dumps(payload), env=env))
+        payload['toolCall']['args'] = []
+        assert json.loads(run(EOQ, payload=json.dumps(payload), env=env)) == {}
+
+    def test_stop_watcher_disabled_and_fail_open(self):
+        mod = module(WATCHER)
+        with patch.dict(os.environ, {'AGY_STOP_WATCHER_CONFIG': ''}), \
+             patch.object(sys, 'stdin') as stdin, patch('builtins.print') as emit:
+            stdin.buffer.read.side_effect = AssertionError('disabled hook read stdin')
+            assert mod.main() == 0
+            assert json.loads(emit.call_args.args[0]) == {'decision': 'stop'}
+        config = self.tmp_path / 'watch.json'
+        env = {'AGY_STOP_WATCHER_CONFIG': str(config)}
+        for body, payload in [('{broken', '{}'), ('[]', '{}'),
+                              ('{"enabled":false}', 'invalid'),
+                              ('{"enabled":true}', 'invalid'),
+                              ('{"enabled":true}', '[]')]:
+            config.write_text(body, encoding='utf-8')
+            assert json.loads(run(WATCHER, payload=payload, env=env)) == {'decision': 'stop'}
+        assert not list(self.tmp_path.glob('*.db'))
+
+    def test_stop_watcher_outbox_dedup_and_sanitization(self):
+        import sqlite3
+        mod = module(WATCHER)
+        card = self.tmp_path / '.agents/tasks/demo/T1.md'
+        card.parent.mkdir(parents=True)
+        card.write_text('Status: completed\nSecret receipt and private path\n', encoding='utf-8')
+        config = {'enabled': True, 'workspace': str(self.tmp_path),
+                  'task_files': ['.agents/tasks/demo/T1.md'], 'db_path': '.runtime/watch.db'}
+        payload = {'hookEventName': 'Stop', 'cwd': str(self.tmp_path),
+                   'conversationId': 'private-id', 'executionNum': 0,
+                   'terminationReason': 'NO_TOOL_CALL', 'fullyIdle': True}
+        notices = []
+        event = mod.dispatch(payload, config, notify=notices.append)
+        assert event['status'] == 'completed' and notices == [event]
+        assert mod.dispatch(payload, config, notify=notices.append) is None
+        assert len(notices) == 1
+        payload.update(executionNum=1, terminationReason='ERROR', error='private error text')
+        assert mod.dispatch(payload, config)['status'] == 'interrupted'
+        payload.update(executionNum=2, terminationReason='NO_TOOL_CALL', fullyIdle=False)
+        assert mod.dispatch(payload, config) is None
+        payload['cwd'] = str(self.tmp_path.parent)
+        assert mod.dispatch(payload, config) is None
+        with closing(sqlite3.connect(self.tmp_path / '.runtime/watch.db')) as db:
+            rows = db.execute('SELECT event_id, status, summary, sent_at FROM watch_outbox').fetchall()
+        assert len(rows) == 2 and all(row[3] is None for row in rows)
+        assert all(word not in json.dumps(rows) for word in ['Secret', 'private', str(self.tmp_path)])
+        cfg_path = self.tmp_path / 'watch.json'
+        cfg_path.write_text(json.dumps(config), encoding='utf-8')
+        payload.update(cwd=str(self.tmp_path), fullyIdle=True, executionNum=3)
+        assert json.loads(run(WATCHER, payload=json.dumps(payload),
+                              env={'AGY_STOP_WATCHER_CONFIG': str(cfg_path)})) == {'decision': 'stop'}
+        with closing(sqlite3.connect(self.tmp_path / '.runtime/watch.db')) as db:
+            assert db.execute('SELECT count(*) FROM watch_outbox').fetchone()[0] == 3
+
+    def test_stop_watcher_text_allowlist_and_media_boundary(self):
+        mod = module(WATCHER)
+        log = self.tmp_path / 'logs/transcript.jsonl'
+        log.parent.mkdir()
+        log.write_text('x' * 20000 + '\n' + json.dumps({
+            'type': 'PLANNER_RESPONSE', 'content': 'Status: completed\nPrivate summary'}) + '\n', encoding='utf-8')
+        cfg = {'enabled': True, 'workspace': str(self.tmp_path), 'task_files': [],
+               'transcript_roots': ['logs'], 'db_path': '.runtime/watch.db'}
+        payload = {'hookEventName': 'Stop', 'cwd': str(self.tmp_path),
+                   'conversationId': 'sample', 'terminationReason': 'NO_TOOL_CALL',
+                   'fullyIdle': True, 'transcriptPath': str(log)}
+        assert mod.dispatch(payload, cfg)['status'] == 'completed'
+        # Reject paths before opening, even text files beneath media directory names.
+        for relative in ['Pictures/transcript.jsonl', 'vIdEoS/transcript.jsonl',
+                         'Music/transcript.jsonl', 'Desktop/transcript.jsonl',
+                         'Downloads/transcript.jsonl', 'Documents/transcript.jsonl',
+                         'logs/image.png', '../transcript.jsonl']:
+            with self.subTest(relative=relative), patch.object(Path, 'open', side_effect=AssertionError('opened blocked path')):
+                assert mod.read_slice(self.tmp_path / relative, [self.tmp_path], transcript=True) == ''
+        cfg['task_files'] = ['.agents/tasks/../../other.md']
+        with self.assertRaises(ValueError):
+            mod.dispatch(payload, cfg)
+        cfg['task_files'] = ['.agents/tasks/demo/T1.md']
+        with patch.object(Path, 'resolve', autospec=True, side_effect=lambda p: self.tmp_path / 'Pictures/T1.md' if p.name == 'T1.md' else p):
+            assert mod.read_slice(self.tmp_path / cfg['task_files'][0], [self.tmp_path]) == ''
+        log.write_bytes(b'\x00not text')
+        assert mod.read_slice(log, [log.parent], transcript=True) == ''
+        log.write_text('{broken', encoding='utf-8')
+        cfg['task_files'] = []
+        config = self.tmp_path / 'watch.json'
+        config.write_text(json.dumps(cfg), encoding='utf-8')
+        assert json.loads(run(WATCHER, payload=json.dumps(payload),
+                              env={'AGY_STOP_WATCHER_CONFIG': str(config)})) == {'decision': 'stop'}
+
+    def test_stop_watcher_persistence_errors_and_callback_receipt(self):
+        import sqlite3
+        mod = module(WATCHER)
+        config = self.tmp_path / 'watch.json'
+        cfg = {'enabled': True, 'workspace': str(self.tmp_path), 'task_files': [], 'db_path': 'watch.db'}
+        payload = {'hookEventName': 'Stop', 'cwd': str(self.tmp_path),
+                   'conversationId': 'sample', 'terminationReason': 'UNKNOWN', 'fullyIdle': True}
+        callback = unittest.mock.Mock(side_effect=RuntimeError('delivery failed'))
+        with self.assertRaisesRegex(RuntimeError, 'delivery failed'):
+            mod.dispatch(payload, cfg, notify=callback)
+        with closing(sqlite3.connect(self.tmp_path / 'watch.db')) as db:
+            assert db.execute('SELECT status, sent_at FROM watch_outbox').fetchall() == [('stopped', None)]
+        (self.tmp_path / 'watch.db').write_text('invalid database', encoding='utf-8')
+        config.write_text(json.dumps(cfg), encoding='utf-8')
+        result = subprocess.run([sys.executable, str(ROOT / WATCHER)], input=json.dumps(payload),
+                                capture_output=True, text=True, encoding='utf-8', timeout=10,
+                                env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1', AGY_STOP_WATCHER_CONFIG=str(config)))
+        assert result.returncode == 0 and json.loads(result.stdout) == {'decision': 'stop'}
+        assert 'DatabaseError' in result.stderr and str(self.tmp_path) not in result.stderr
+        cfg['db_path'] = '../outside.db'
+        with self.assertRaises(ValueError):
+            mod.dispatch(payload, cfg)
 
 
     def test_command_guard(self):

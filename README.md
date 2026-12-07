@@ -30,6 +30,7 @@
 | [`03-eoq-and-handoff.md`](./docs/03-eoq-and-handoff.md) | 如何在 200K 悬崖前按阶段换窗，兼顾缓存成本与接力质量 | 冷缓存与上下文阶梯双悬崖、四段 EOQ Hook 状态机、模式 A/B 卡片、≤6000 字符单代交接与官方跨窗编排 |
 | [`04-mcp-lean-and-guards.md`](./docs/04-mcp-lean-and-guards.md) | MCP 越装越慢、高危命令误执行、Windows 隐藏桌面无法弹窗怎么办 | 常驻极简 MCP vs 按需重载、`fail-open` 命令护栏、只读路由器、`agyrun://` 安全桌面穿透 |
 | [`05-recall-and-kv-keepalive.md`](./docs/05-recall-and-kv-keepalive.md) | 跨窗口如何不用向量库找回历史结论，短暂停顿如何保住 Prompt KV 缓存 | 靶词行号定位 + ≤40 行切片（`session-recall`）、`schedule` 冷却前限次续温（`kv-keepalive`） |
+| [`06-stop-hook-task-watcher.md`](./docs/06-stop-hook-task-watcher.md) | 长任务结束或早停后如何跨窗通知 | 官方 `Stop` Hook、任务卡与日志白名单切片、本地 SQLite outbox、外部异步通知 |
 
 ### 二、即装即用插件与工具（[`plugins/`](./plugins/) · 通用零私依赖）
 
@@ -44,6 +45,7 @@
 | 目录 | 说明 |
 | --- | --- |
 | [`extras/hooks/`](./extras/hooks/) | `eoq_context_guard.py`（上下文水位与冷窗护栏）、`pre_tool_use_guard.py`（高危命令守卫）、`hooks.example.json` 与配置模板 |
+| [`extras/stop-task-watcher/`](./extras/stop-task-watcher/) | 默认关闭的 `Stop` 任务挂哨参考件：只读文本切片、脱敏 outbox、可选通知回调 |
 | [`extras/router/`](./extras/router/) | `workspace_plugin_router_readonly.py`（无副作用只读插件/MCP 诊断建议器）与精简 `mcp_config` 模板 |
 | [`extras/codex-collab-prompts/`](./extras/codex-collab-prompts/) | **AGY × Codex 协作脱敏套件**：可直接粘贴的全局规则模板（`GEMINI.codex-collab.example.md`）、MCP 协同说明、4 套实战派单/红队模板与桌面/无头 `config.toml` 解耦示范 |
 | [`extras/codex-brief-runner/`](./extras/codex-brief-runner/) | 基于 `BRIEF.md` 物理围栏（路径白名单、SHA-256 锁文件、行数限制、AST 禁吞错、`--resume` 硬上限）的无头调度器与观察脚本 |
