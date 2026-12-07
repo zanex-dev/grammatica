@@ -6,9 +6,10 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = [
-    'sha' + 'na', 'Python' + '315', 'zan' + 'ex', 'tav' + 'ern',
+    'sha' + 'na', 'Python' + '315', r'zan' + r'ex(?!-dev\b)', 'tav' + 'ern',
     'agent-' + 'blindfold', 'acerola' + '_orion', 'acerola' + '-orion',
     'shino' + 'bu', 'ra' + 'sen', 'rei' + 'ji',
+    'kiss' + '-shot', 'jizai' + 'hou', r'C:' + r'\\Users\\',
     'gpt-6.' + '1-sol', 'gpt-6-' + 'astra', 'agyrun://' + 'eoq',
     'workflow' + '_vault', r'hub_' + r'[^\s/\\]*\.json',
 ]

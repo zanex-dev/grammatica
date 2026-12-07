@@ -1,8 +1,12 @@
-# Antigravity Workflow Playbook
+# Grammatica
+
+*Antigravity × Codex Engineering Grammar & Workflow Playbook*
 
 一套**无强绑定、可按需拆装**的 Antigravity × Codex 工程协作工作流方法论与脱敏参考配件。
 
 本仓库不是“一键接管全机配置的全家桶”。所有文档均以设计原理、取舍边界和官方公开扩展协议为核心；所有插件与 Hook 参考件均保持**独立、可逆、默认 `opt-in`、严格 `fail-open`**，供开发者与你自己的 AI 读懂机制后，按需挑拣并适配到各自的工作环境。
+
+克隆：`git clone https://github.com/zanex-dev/grammatica.git` · 许可证：[MIT](./LICENSE)。
 
 ---
 
@@ -22,8 +26,8 @@
 | 文档 | 解决什么问题 | 核心内容 |
 | --- | --- | --- |
 | [`01-dual-agent-routing.md`](./docs/01-dual-agent-routing.md) | 主模型与代码执行模型怎么分工、怎么避免互相死循环复审 | A/B/C 三档路由、Codex 能力与盲区画像、单次重击原则、`0 P0 / 0 P1` 停机线、主窗亲自封底 |
-| [`02-context-gc-and-outline.md`](./docs/02-context-gc-and-outline.md) | 长会话为什么越聊越蠢、越读越贵，如何把上下文压到最小 | 先提纲后切片（`code_outline.py`）、只读子代理 Context GC（≤1.5K 摘要）、按仓下钻 `AGENTS.md` |
-| [`03-eoq-and-handoff.md`](./docs/03-eoq-and-handoff.md) | 上下文膨胀到悬崖边如何优雅止损与跨窗无损接力 | EOQ 水位经济模型、官方 Hook 零开销提醒与冷窗急救、模式 A/B 拆卡与单代自包含交接单 |
+| [`02-context-gc-and-outline.md`](./docs/02-context-gc-and-outline.md) | 陌生仓、大 Diff 和日志如何查得深，又不把主窗塞满 | `AGENTS.md` → AST/词法提纲 → 定点切片三档探索、`research` 隔离消化（≤1.5K Token）、防挂提醒与日志/SQLite 抽样 |
+| [`03-eoq-and-handoff.md`](./docs/03-eoq-and-handoff.md) | 如何在 200K 悬崖前按阶段换窗，兼顾缓存成本与接力质量 | 冷缓存与上下文阶梯双悬崖、四段 EOQ Hook 状态机、模式 A/B 卡片、≤6000 字符单代交接与官方跨窗编排 |
 | [`04-mcp-lean-and-guards.md`](./docs/04-mcp-lean-and-guards.md) | MCP 越装越慢、高危命令误执行、Windows 隐藏桌面无法弹窗怎么办 | 常驻极简 MCP vs 按需重载、`fail-open` 命令护栏、只读路由器、`agyrun://` 安全桌面穿透 |
 | [`05-recall-and-kv-keepalive.md`](./docs/05-recall-and-kv-keepalive.md) | 跨窗口如何不用向量库找回历史结论，短暂停顿如何保住 Prompt KV 缓存 | 靶词行号定位 + ≤40 行切片（`session-recall`）、`schedule` 冷却前限次续温（`kv-keepalive`） |
 
