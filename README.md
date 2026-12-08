@@ -2,63 +2,80 @@
 
 *Antigravity × Codex Engineering Grammar & Workflow Playbook*
 
-一套**无强绑定、可按需拆装**的 Antigravity × Codex 工程协作工作流方法论与脱敏参考配件。
+**English** · [简体中文](README_ZH.md) · [License (MIT)](LICENSE)
 
-本仓库不是“一键接管全机配置的全家桶”。所有文档均以设计原理、取舍边界和官方公开扩展协议为核心；所有插件与 Hook 参考件均保持**独立、可逆、默认 `opt-in`、严格 `fail-open`**，供开发者与你自己的 AI 读懂机制后，按需挑拣并适配到各自的工作环境。
+A **loosely coupled, pick-and-choose** engineering workflow playbook and sanitized reference toolkit for **Antigravity × Codex** collaboration.
 
-克隆：`git clone https://github.com/zanex-dev/grammatica.git` · 许可证：[MIT](./LICENSE)。
+This is the actual daily tooling and collaboration workflow used by [`zanex-dev`](https://github.com/zanex-dev) to build the zero-dependency microkernel suite on this profile—now sanitized and shared openly for anyone to inspect, verify, and adopt selectively.
+
+This repository is **not** a monolithic dotfiles installer that takes over your machine. Every guide explains the real-world trade-offs first, and every plugin or script is standalone, reversible, and off by default—so you only grab the pieces that solve your actual bottlenecks.
+
+### What Problems It Solves (30-Second Overview)
+
+- **Clean AI Team Split**: Lets a lead model handle direction and final review while offloading heavy code edits and digging to Codex—without getting trapped in endless back-and-forth review loops.
+- **No More Bloated Chat Windows**: Inspect unfamiliar codebases, huge diffs, and long logs via outlines and isolated summaries instead of dumping raw files into your main conversation.
+- **Smooth Window Handoffs & Recall**: Rotate sessions cleanly before hitting context limits, keep prompt caches warm across short breaks, and pull back old decisions from past chats without setting up a vector DB.
+- **Safety Without Noise**: Catch risky shell commands, keep MCP tools lean, and get notified when long background tasks finish—all strictly opt-in and fail-open.
+
+👉 Want to browse what to pick or verify locally? Jump to [Pick-and-Choose Component Map](#pick-and-choose-component-map) or [Quick Self-Check](#quick-self-check).
+
+> 💡 **Reading Tip**: Everything above the divider explains in plain English what problems this workflow kit solves. Below the divider are the module catalog, setup steps, and engineering guidelines. If any workflow concept feels unfamiliar, just ask your AI assistant to explain it using this repository; AI coding agents and maintainers can jump directly into the catalog below and the `docs/` reference files.
 
 ---
 
-## 设计哲学
+Clone: `git clone https://github.com/zanex-dev/grammatica.git` · License: [MIT](./LICENSE).
 
-1. **只挑痛点，不卖耦合**：每个插件和参考脚本都可以单独拷贝使用，不依赖任何隐藏守护进程或私有扩展。
-2. **协议全部基于公开能力**：Hook 机制严格遵循 Antigravity 官方 `PreInvocation` / `PreToolUse` / `PostToolUse` / `SessionStart` / `Stop` 契约；跨窗编排仅引用官方 `ConversationService`（`$ANTIGRAVITY_LS_ADDRESS` / `$ANTIGRAVITY_CSRF_TOKEN`）。
-3. **默认无副作用**：参考 Hook 默认关闭（需显式环境变量或配置开启），解析或 IO 异常一律 `fail-open`；按需插件路由器仅做只读诊断与建议，绝不静默改写全局配置。
-4. **先定边界，再放手执行**：把主会话上下文留给决策、品味与最终复审，把重度检索、多文件改造和大体量日志消化外包给隔离执行者。
+> **Language Note**: The deep-dive methodology essays under [`docs/`](./docs/) are currently written in Simplified Chinese (contributions or local reading via your coding agent work smoothly); all plugin source code, JSON config templates, CLI tools, and test suites are standard cross-platform English/code artifacts.
+
+## Design Philosophy
+
+1. **Pick the pain point, never buy coupling**: Every plugin and reference script can be copied and used independently, with zero hidden daemons or private extensions.
+2. **Built strictly on public contracts**: Hooks follow the official Antigravity `PreInvocation` / `PreToolUse` / `PostToolUse` / `SessionStart` / `Stop` contract; cross-window orchestration references only the official `ConversationService` (`$ANTIGRAVITY_LS_ADDRESS` / `$ANTIGRAVITY_CSRF_TOKEN`).
+3. **Zero side effects by default**: Reference Hooks ship disabled (explicit env var or config opt-in), parse/IO failures always `fail-open`, and the on-demand plugin router is strictly read-only diagnostic advice — never silently mutating global settings.
+4. **Set boundaries first, then delegate freely**: Reserve the flagship main session for intent alignment, architectural taste, and final review; offload heavy code archaeology, multi-file edits, and large log/diff digestion to isolated workers.
 
 ---
 
-## 按需选装地图
+## Pick-and-Choose Component Map
 
-### 一、方法论文档（[`docs/`](./docs/)）
+### 1. Methodology Playbooks ([`docs/`](./docs/) · Simplified Chinese)
 
-| 文档 | 解决什么问题 | 核心内容 |
+| Guide | Problem Solved | Key Patterns |
 | --- | --- | --- |
-| [`01-dual-agent-routing.md`](./docs/01-dual-agent-routing.md) | 主模型与代码执行模型怎么分工、怎么避免互相死循环复审 | A/B/C 三档路由、Codex 能力与盲区画像、单次重击原则、`0 P0 / 0 P1` 停机线、主窗亲自封底 |
-| [`02-context-gc-and-outline.md`](./docs/02-context-gc-and-outline.md) | 陌生仓、大 Diff 和日志如何查得深，又不把主窗塞满 | `AGENTS.md` → AST/词法提纲 → 定点切片三档探索、`research` 隔离消化（≤1.5K Token）、防挂提醒与日志/SQLite 抽样 |
-| [`03-eoq-and-handoff.md`](./docs/03-eoq-and-handoff.md) | 如何在 200K 悬崖前按阶段换窗，兼顾缓存成本与接力质量 | 冷缓存与上下文阶梯双悬崖、四段 EOQ Hook 状态机、模式 A/B 卡片、≤6000 字符单代交接与官方跨窗编排 |
-| [`04-mcp-lean-and-guards.md`](./docs/04-mcp-lean-and-guards.md) | MCP 越装越慢、高危命令误执行、Windows 隐藏桌面无法弹窗怎么办 | 常驻极简 MCP vs 按需重载、`fail-open` 命令护栏、只读路由器、`agyrun://` 安全桌面穿透 |
-| [`05-recall-and-kv-keepalive.md`](./docs/05-recall-and-kv-keepalive.md) | 跨窗口如何不用向量库找回历史结论，短暂停顿如何保住 Prompt KV 缓存 | 靶词行号定位 + ≤40 行切片（`session-recall`）、`schedule` 冷却前限次续温（`kv-keepalive`） |
-| [`06-stop-hook-task-watcher.md`](./docs/06-stop-hook-task-watcher.md) | 长任务结束或早停后如何跨窗通知 | 官方 `Stop` Hook、任务卡与日志白名单切片、本地 SQLite outbox、外部异步通知 |
+| [`01-dual-agent-routing.md`](./docs/01-dual-agent-routing.md) | Splitting work between the lead model and code-execution model without endless review loops | A/B/C 3-tier routing, Codex strengths & blind-spot profile, single-strike full audit rule, `0 P0 / 0 P1` hard stop line, lead-window final sign-off |
+| [`02-context-gc-and-outline.md`](./docs/02-context-gc-and-outline.md) | Inspecting unfamiliar repos, large diffs, and logs deeply without bloating the main window | `AGENTS.md` → AST/lexical outline → targeted line-slice 3-tier exploration, isolated `research` digestion (≤1.5K tokens), timeout watchdogs & SQLite/log sampling |
+| [`03-eoq-and-handoff.md`](./docs/03-eoq-and-handoff.md) | Rotating windows before the 200K cliff while preserving prompt cache economics and handoff quality | Cold-cache vs. context-tier cliffs, 4-stage EOQ Hook state machine, Mode A/B atomic task cards, ≤6,000-char single-generation handoff & official cross-window relay |
+| [`04-mcp-lean-and-guards.md`](./docs/04-mcp-lean-and-guards.md) | Preventing MCP bloat, guarding destructive commands, and bridging Windows hidden-desktop prompts | Lean always-on MCP vs. on-demand reload, `fail-open` command guard, read-only router, `agyrun://` safe desktop bridge |
+| [`05-recall-and-kv-keepalive.md`](./docs/05-recall-and-kv-keepalive.md) | Recalling past session decisions without a vector DB and keeping Prompt KV caches warm across short pauses | Target-term line indexing + ≤40-line slices (`session-recall`), bounded pre-cooldown `schedule` keepalive (`kv-keepalive`) |
+| [`06-stop-hook-task-watcher.md`](./docs/06-stop-hook-task-watcher.md) | Cross-window notification when long-running tasks finish or stop early | Official `Stop` Hook, allowlisted task-card/log slicing, local SQLite outbox, optional async notification callbacks |
 
-### 二、即装即用插件与工具（[`plugins/`](./plugins/) · 通用零私依赖）
+### 2. Ready-to-Use Plugins & Tools ([`plugins/`](./plugins/) · Zero Private Dependencies)
 
-| 目录 | 说明 |
+| Directory | Description |
 | --- | --- |
-| [`plugins/engineering-outline/`](./plugins/engineering-outline/) | 零依赖多语言 AST/词法代码提纲工具 `code_outline.py`、微内核架构技能、命令行信息源技能与通用工程 `AGENTS.md` 模板 |
-| [`plugins/codex-mcp-bridge/`](./plugins/codex-mcp-bridge/) | 零依赖 Node.js stdio MCP 桥接器（支持非阻塞 `async` + `status_codex(wait=true)` 零轮询等待、跨实例取消、无头权限解耦）与强制只读 Git 指纹审计器 `readonly_audit.py` |
-| [`plugins/workspace-finder/`](./plugins/workspace-finder/) | Antigravity 右侧辅助面板（Aux Pane）文件预览、资源管理器定位与原文件剪贴板复制插件 |
+| [`plugins/engineering-outline/`](./plugins/engineering-outline/) | Zero-dependency multi-language AST/lexical outliner (`code_outline.py`), microkernel architecture skill, CLI data-feed skill, and general engineering `AGENTS.md` template |
+| [`plugins/codex-mcp-bridge/`](./plugins/codex-mcp-bridge/) | Zero-dependency Node.js stdio MCP bridge (non-blocking `async` + zero-polling `status_codex(wait=true)`, cross-instance cancellation, headless permission decoupling) plus read-only Git fingerprint auditor `readonly_audit.py` |
+| [`plugins/workspace-finder/`](./plugins/workspace-finder/) | Antigravity Aux Pane plugin for workspace file preview, Explorer reveal, and native file clipboard copy |
 
-### 三、脱敏参考配件（[`extras/`](./extras/) · 默认 `opt-in` + `fail-open`）
+### 3. Sanitized Reference Extras ([`extras/`](./extras/) · Default `opt-in` + `fail-open`)
 
-| 目录 | 说明 |
+| Directory | Description |
 | --- | --- |
-| [`extras/hooks/`](./extras/hooks/) | `eoq_context_guard.py`（上下文水位与冷窗护栏）、`pre_tool_use_guard.py`（高危命令守卫）、`hooks.example.json` 与配置模板 |
-| [`extras/stop-task-watcher/`](./extras/stop-task-watcher/) | 默认关闭的 `Stop` 任务挂哨参考件：只读文本切片、脱敏 outbox、可选通知回调 |
-| [`extras/router/`](./extras/router/) | `workspace_plugin_router_readonly.py`（无副作用只读插件/MCP 诊断建议器）与精简 `mcp_config` 模板 |
-| [`extras/codex-collab-prompts/`](./extras/codex-collab-prompts/) | **AGY × Codex 协作脱敏套件**：可直接粘贴的全局规则模板（`GEMINI.codex-collab.example.md`）、MCP 协同说明、4 套实战派单/红队模板与桌面/无头 `config.toml` 解耦示范 |
-| [`extras/codex-brief-runner/`](./extras/codex-brief-runner/) | 基于 `BRIEF.md` 物理围栏（路径白名单、SHA-256 锁文件、行数限制、AST 禁吞错、`--resume` 硬上限）的无头调度器与观察脚本 |
-| [`extras/eoq-relay-skills/`](./extras/eoq-relay-skills/) | 模式 A/B 拆卡（`task-decomposer`）与单代自包含交接单（`stage-handoff`）技能插件模板 |
-| [`extras/session-recall/`](./extras/session-recall/) | 零依赖跨会话历史靶词检索与切片技能 |
-| [`extras/kv-keepalive/`](./extras/kv-keepalive/) | 基于原生 `schedule` 工具的短时 KV 缓存保活技能模板 |
-| [`extras/agyrun-windows/`](./extras/agyrun-windows/) | Windows `HKCU` 自定义协议 `agyrun://` 无窗安全穿透核心（正则白名单 + `?silent` 静默落盘回读） |
+| [`extras/hooks/`](./extras/hooks/) | `eoq_context_guard.py` (context-watermark & cold-window guard), `pre_tool_use_guard.py` (destructive-command guard), `hooks.example.json`, and config templates |
+| [`extras/stop-task-watcher/`](./extras/stop-task-watcher/) | Default-off `Stop` task-watcher reference: read-only text slicing, sanitized SQLite outbox, and optional notification callback |
+| [`extras/router/`](./extras/router/) | `workspace_plugin_router_readonly.py` (side-effect-free plugin/MCP diagnostic recommender) and lean `mcp_config` templates |
+| [`extras/codex-collab-prompts/`](./extras/codex-collab-prompts/) | **Sanitized AGY × Codex collaboration kit**: copy-paste global rule template (`GEMINI.codex-collab.example.md`), MCP coordination guide, 4 dispatch/red-team prompt templates, and desktop vs. headless `config.toml` decoupling example |
+| [`extras/codex-brief-runner/`](./extras/codex-brief-runner/) | Headless `BRIEF.md` runner & telemetry watcher enforcing physical fences (allowed paths, SHA-256 locked files, added-line caps, AST swallowed-error checks, `--resume` hard cap) |
+| [`extras/eoq-relay-skills/`](./extras/eoq-relay-skills/) | Mode A/B card decomposition (`task-decomposer`) and single-generation self-contained handoff (`stage-handoff`) skill templates |
+| [`extras/session-recall/`](./extras/session-recall/) | Zero-dependency cross-session keyword search and bounded line-slice recall skill |
+| [`extras/kv-keepalive/`](./extras/kv-keepalive/) | Short-window Prompt KV cache keepalive skill template powered by the native `schedule` tool |
+| [`extras/agyrun-windows/`](./extras/agyrun-windows/) | Windows `HKCU` custom protocol `agyrun://` desktop launcher bridge (strict regex allowlist + `?silent` log-capture readback) |
 
 ---
 
-## 快速自检
+## Quick Self-Check
 
-本仓库自带纯标准库测试与洁净室校验，克隆后即可直接验证：
+This repository ships with pure-stdlib unit tests and clean-room hygiene checks you can run immediately after cloning:
 
 ```bash
 python -B -m unittest discover -s tests -v
@@ -68,4 +85,4 @@ node --check plugins/codex-mcp-bridge/src/server.js
 node --check plugins/codex-mcp-bridge/src/codex-runner.js
 ```
 
-> **选装原则**：切勿一股脑把 `extras/` 全部挂进全局配置。建议先读 [`docs/01`](./docs/01-dual-agent-routing.md) 和 [`docs/02`](./docs/02-context-gc-and-outline.md)，按你的真实瓶颈挑 1~2 个组件接入，跑顺后再按需叠加。
+> **Adoption Principle**: Never wire everything in `extras/` into your global config at once. Start with [`docs/01`](./docs/01-dual-agent-routing.md) and [`docs/02`](./docs/02-context-gc-and-outline.md), pick 1–2 components matching your real pain points, and layer more only after they run smoothly.
