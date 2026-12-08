@@ -2,7 +2,7 @@
 
 *Antigravity × Codex Engineering Grammar & Workflow Playbook*
 
-[English](README.md) · **简体中文** · [许可证 (MIT)](LICENSE)
+[English](README.md) · **简体中文** · [许可证 (MIT)](LICENSE) · [![CI](https://github.com/zanex-dev/grammatica/actions/workflows/ci.yml/badge.svg)](https://github.com/zanex-dev/grammatica/actions/workflows/ci.yml)
 
 一套**无强绑定、可按需拆装**的 Antigravity × Codex 工程协作工作流方法论与脱敏参考配件。
 

@@ -2,7 +2,7 @@
 
 *Antigravity × Codex Engineering Grammar & Workflow Playbook*
 
-**English** · [简体中文](README_ZH.md) · [License (MIT)](LICENSE)
+**English** · [简体中文](README_ZH.md) · [License (MIT)](LICENSE) · [![CI](https://github.com/zanex-dev/grammatica/actions/workflows/ci.yml/badge.svg)](https://github.com/zanex-dev/grammatica/actions/workflows/ci.yml)
 
 A **loosely coupled, pick-and-choose** engineering workflow playbook and sanitized reference toolkit for **Antigravity × Codex** collaboration.
 
